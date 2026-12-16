@@ -1,57 +1,54 @@
-#include <bits/stdc++.h>
+#include "bits/stdc++.h"
 using namespace std;
-using ll = long long;
-const ll M1 = 1e9+7, M2 = 1e9+9;
-const int B;
 
-vector<ll> h1, p1, h2, p2;
+#define endl '\n'
+#define rep(i, a, b) for (int i = a; i < (b); i++)
+#define all(x) (x).begin(), (x).end()
+#define sz(x) (int)(x).size()
+typedef long long ll;
 
-void construir(string s, vector<ll>& h, vector<ll>& p, ll M){
-    int n = s.size();
-    h[0] = (int)s[0] % M;
-    for (int i = 0; i < n; i++){
-        p[i+1] = p[i] * B % M;
-        h[i+1] = (h[i] + p[i+1] * (int)s[i]) % M;
+mt19937 rng((int) chrono::steady_clock::now().time_since_epoch().count());
+const int NN = 1e6 + 1, K = 2, P = uniform_int_distribution<int>(256, 1e9)(rng); // l > |sigma|, r < min(mod)
+const ll MOD[] = {1000893493, 1013782387};
+ll ph[NN][K], hh[NN][K], IT; // LEMBRAR DE CHAMAR pre()!!!!!!!!!!
+void pre() { rep(i, 0, NN) rep(j, 0, K) ph[i][j] = i ? ph[i - 1][j] * P % MOD[j] : 1; }
+
+struct hsh {
+    int L;
+    hsh() {}
+    hsh(const string &s) {
+        L = IT, IT += sz(s);
+        rep(i, 0, sz(s)) rep(j, 0, K) {
+            hh[L + i][j] = ((i > 0 ? hh[L + i - 1][j] * P : 0) + s[i]) % MOD[j];
+        }
     }
-}
-
-ll hash_trecho(ll H, ll P, ll l, ll r, ll M){
-    if (l == 0) return (H[r] % M);
-    return (H[r] - H[l-1] / P[l]) % M;
-}
-ll hash_padrao(string s, ll M){
-    ll p = 1; ll h = 0;
-    for (char c: s){
-        h += (int)c * p % M;
-        p *= B % M;
+    array<ll, K> operator()(int l, int r) {
+        array<ll, K> ans;
+        rep(j, 0, K) {
+            ans[j] = hh[L + r][j] - (l > 0 ? hh[L + l - 1][j] * ph[r - l + 1][j] % MOD[j] : 0);
+            if (ans[j] < 0) ans[j] += MOD[j];
+        }
+        // return ans[0] | (ans[1] << 31); // for K = 2
+        return ans;
     }
-    return h;
-}
+};
 
 void solve() {
     string s, padrao; cin >> s >> padrao;
-    int n = s.size();
-    h1.resize(n+1); h2.resize(n+1);
-    p1.resize(n+1, 1); p2.resize(n+1, 1);
-
-    construir(s, h1, p1, M1);
-    construir(s, h2, p2, M2);
-
-    ll hash_pad1 = hash_padrao(padrao, M1);
-    ll hash_pad2 = hash_padrao(padrao, M2);
+    //getline(cin, s);
+    //getline(cin, padrao);
+    pre();
+    hsh hashS(s); hsh hashP(padrao);
 
     int k = padrao.size(); int ans = 0;
-    for (int i = 0; i < n-k; i++){
-        ll a1 = hash_trecho(h1, p1, i, i+k-1, M1);
-        ll a2 = hash_trecho(h2, p2, i, i+k-1, M2);
-        if (a1 == hash_pad1 && a2 == hash_pad2) ans += 1;
+    for (int i = 0; i <= (int)s.size()-k; i++){
+        if (hashS(i, i+k-1) == hashP(0, k-1)) ans += 1;
     }
     cout << ans << endl;
 }
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
+    cin.tie(0)->sync_with_stdio(0);
     int t = 1;
     //cin >> t;
     while (t--) {
